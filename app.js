@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const body=document.body,arts=$$('article'),q=$('#q'),res=$('#res'),toc=$('#toc');
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let cur=null,active=null,lock=0;
+let cur=null,active=null,pin=false;
 
 // Показать раздел по адресу #razdel или #razdel-podrazdel
 function route(){
@@ -19,8 +19,8 @@ function route(){
       $('#pn').innerHTML=(p?`<a href="#${p.id}"><span>Назад</span>${esc(p.dataset.t)}</a>`:'')+(n?`<a class="next" href="#${n.id}"><span>Дальше</span>${esc(n.dataset.t)}</a>`:'');
     }
   }
-  if(art&&el!==art){el.scrollIntoView({behavior:'instant'});mark(el);lock=Date.now()+300}
-  else if(id!=='main'){scrollTo({top:0,behavior:'instant'});spy()}
+  if(art&&el!==art){el.scrollIntoView({behavior:'instant'});mark(el);pin=true}
+  else if(id!=='main'){pin=false;scrollTo({top:0,behavior:'instant'});spy()}
 }
 // Отметить подраздел, который сейчас читают
 function mark(el){
@@ -32,7 +32,7 @@ function mark(el){
     if(on){const b=toc.parentElement; if(b.scrollHeight>b.clientHeight)b.scrollTop=a.offsetTop-b.clientHeight/2}});
 }
 function spy(){
-  if(!cur||Date.now()<lock)return;
+  if(!cur||pin)return;
   const all=$$('[data-t]',cur);if(!all.length)return;
   // Линия чтения: треть экрана, к концу страницы опускается до низа, чтобы очередь дошла до каждого подраздела
   const max=document.documentElement.scrollHeight-innerHeight,z=Math.min(max,innerHeight*.65);
@@ -42,6 +42,8 @@ function spy(){
   for(const s of all)if(s.getBoundingClientRect().top<line)el=s;
   mark(el);
 }
+// Открытый по ссылке подраздел остаётся ярким, пока человек сам не начнёт листать
+for(const t of['wheel','touchmove','keydown','pointerdown'])addEventListener(t,()=>{pin=false},{passive:true,capture:true});
 addEventListener('scroll',()=>requestAnimationFrame(spy),{passive:true});
 // Строку подразделов на узком экране можно листать колесом мыши
 toc.addEventListener('wheel',e=>{if(toc.scrollWidth>toc.clientWidth&&!e.deltaX){e.preventDefault();toc.scrollLeft+=e.deltaY}},{passive:false});
